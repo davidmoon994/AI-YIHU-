@@ -38,7 +38,7 @@ function calcDistanceMeters(lat1, lng1, lat2, lng2) {
 }
 
 /**
- * 按 05-DISPATCH.md 第三条优先级筛选候选陪诊员，返回按优先级排序的列表
+ * 按 05-DISPATCH.md 第三条优先级筛选候选工单人员，返回按优先级排序的列表
  */
 async function selectCandidates(order, excludeEscortIds = []) {
   const excludeClause = excludeEscortIds.length > 0
@@ -116,13 +116,13 @@ async function runDispatchRound(orderId, retryCount, excludedEscortIds) {
 
   const candidates = await selectCandidates(order, excludedEscortIds);
   if (candidates.length === 0) {
-    logger.dispatch(`[NO CANDIDATE] orderId=${orderId} 暂无可用陪诊员`);
+    logger.dispatch(`[NO CANDIDATE] orderId=${orderId} 暂无可用工单人员`);
     await db.query(
       `INSERT INTO dispatch_records (order_id, dispatch_type, dispatch_status, dispatch_time, created_at)
        VALUES (?, 'auto', 'failed', NOW(), NOW())`,
       [orderId]
     );
-    getWsService().notifyAdmin("dispatch.failed", { orderId, reason: "暂无陪诊员" });
+    getWsService().notifyAdmin("dispatch.failed", { orderId, reason: "暂无工单人员" });
     return;
   }
 
@@ -171,7 +171,7 @@ async function handleDispatchTimeout(orderId, dispatchRecordId, escortId, retryC
 }
 
 /**
- * 陪诊员接单
+ * 工单人员接单
  */
 async function acceptDispatch(escortId, dispatchRecordId) {
   return db.transaction(async (conn) => {
@@ -211,7 +211,7 @@ async function acceptDispatch(escortId, dispatchRecordId) {
     await conn.query("UPDATE escorts SET work_status = 'working' WHERE id = ?", [escortId]);
     await conn.query(
       `INSERT INTO order_logs (order_id, from_status, to_status, remark, created_at)
-       VALUES (?, ?, ?, '陪诊员接单', NOW())`,
+       VALUES (?, ?, ?, '工单人员接单', NOW())`,
       [record.order_id, ORDER_STATUS.DISPATCHING, ORDER_STATUS.ASSIGNED]
     );
 
@@ -228,7 +228,7 @@ async function acceptDispatch(escortId, dispatchRecordId) {
 }
 
 /**
- * 陪诊员拒单：立即触发下一轮派单
+ * 工单人员拒单：立即触发下一轮派单
  */
 async function rejectDispatch(escortId, dispatchRecordId) {
   const records = await db.query("SELECT * FROM dispatch_records WHERE id = ? AND escort_id = ? LIMIT 1", [dispatchRecordId, escortId]);
@@ -257,7 +257,7 @@ async function rejectDispatch(escortId, dispatchRecordId) {
 }
 
 /**
- * 人工派单：管理员指定陪诊员，优先级高于自动派单
+ * 人工派单：管理员指定工单人员，优先级高于自动派单
  */
 async function manualDispatch(adminId, orderId, escortId, adminContext = {}) {
   return db.transaction(async (conn) => {
@@ -272,7 +272,7 @@ async function manualDispatch(adminId, orderId, escortId, adminContext = {}) {
       "SELECT id, community_id, status, work_status, is_deleted FROM escorts WHERE id = ? LIMIT 1",
       [escortId]
     );
-    if (escorts.length === 0 || Number(escorts[0].is_deleted) === 1) throw new BizError(404, "服务人员不存在");
+    if (escorts.length === 0 || Number(escorts[0].is_deleted) === 1) throw new BizError(404, "工单人员不存在");
     const escort = escorts[0];
     if (String(escort.community_id) !== String(order.community_id)) {
       throw new BizError(403, "不能跨社区派单");
@@ -281,7 +281,7 @@ async function manualDispatch(adminId, orderId, escortId, adminContext = {}) {
       throw new BizError(403, "无权操作其他社区订单");
     }
     if (escort.status !== "online" || escort.work_status !== "idle") {
-      throw new BizError(409, "该服务人员当前不在线或正在服务中");
+      throw new BizError(409, "该工单人员当前不在线或正在服务中");
     }
 
     const [skillRows] = await conn.query("SELECT approval_status FROM escort_service_skills WHERE escort_id = ?", [escortId]);
@@ -291,7 +291,7 @@ async function manualDispatch(adminId, orderId, escortId, adminContext = {}) {
         [escortId, order.service_type]
       );
       if (approved.length === 0) {
-        throw new BizError(403, "该服务人员尚未通过当前服务类型认证，不能人工派单");
+        throw new BizError(403, "该工单人员尚未通过当前服务类型认证，不能人工派单");
       }
     }
 
@@ -327,7 +327,7 @@ async function getEligibleEscorts(orderId, role, communityId) {
   if (orders.length === 0) throw new BizError(404, "订单不存在");
   const order = orders[0];
   if (role !== "SUPER_ADMIN" && String(order.community_id) !== String(communityId)) {
-    throw new BizError(403, "无权查看其他社区订单的服务人员");
+    throw new BizError(403, "无权查看其他社区订单的工单人员");
   }
   return selectCandidates(order, []);
 }

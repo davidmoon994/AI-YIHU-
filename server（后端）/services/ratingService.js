@@ -40,7 +40,7 @@ async function createRating(userId, orderId, payload = {}) {
     if (!orders.length) throw new BizError(404, "订单不存在");
     const order = orders[0];
     if (order.order_status !== "completed") throw new BizError(400, "只有已完成订单可以评价");
-    if (!order.escort_id) throw new BizError(400, "该订单暂无服务人员，暂时不能评价");
+    if (!order.escort_id) throw new BizError(400, "该订单暂无工单人员，暂时不能评价");
 
     const [existing] = await conn.query("SELECT id FROM ratings WHERE order_id = ? LIMIT 1", [orderId]);
     if (existing.length) throw new BizError(409, "该订单已经评价过了");

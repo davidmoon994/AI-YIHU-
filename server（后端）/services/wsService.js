@@ -10,8 +10,8 @@ async function notifyUserOrderEvent(userId, event, data) {
   wsServer.sendToUser(userId, event, data);
   const titleMap = {
     "order.pay": "支付成功",
-    "escort.accept": "陪诊员已接单",
-    "escort.arrive": "陪诊员已到达",
+    "escort.accept": "工单人员已接单",
+    "escort.arrive": "工单人员已到达",
     "escort.start": "服务已开始",
     "escort.finish": "服务已完成"
   };

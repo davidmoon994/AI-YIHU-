@@ -121,7 +121,7 @@ function initWebSocketServer(httpServer) {
           ws.send(buildMessage("system.pong", {}));
           ws.isAlive = true;
         }
-        // 其余业务事件（如陪诊员位置上报）统一走HTTP接口写库后由Service推送，
+        // 其余业务事件（如工单人员位置上报）统一走HTTP接口写库后由Service推送，
         // WS消息通道本身不直接承载业务写操作，避免Route/Service分层被绕过。
       } catch (err) {
         logger.websocket(`[WS MESSAGE PARSE ERROR] ${err.message}`);

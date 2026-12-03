@@ -50,7 +50,7 @@ const icons = {
     <line x1="24" y1="12" x2="24" y2="16" stroke="{C}" stroke-width="1.5" stroke-linecap="round"/>
     <line x1="22" y1="14" x2="26" y2="14" stroke="{C}" stroke-width="1.5" stroke-linecap="round"/>`
   },
-  // ===== 陪诊员端 =====
+  // ===== 工单端 =====
   'escort-home': {
     label: '首页',
     path: `<rect x="6" y="14" width="36" height="26" rx="4" stroke="{C}" stroke-width="3" fill="none"/>

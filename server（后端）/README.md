@@ -53,17 +53,32 @@ npm start      # 生产模式
 | 订单系统 | services/orderService.js, routes/order.js | ✅ |
 | 微信支付V3 | services/payService.js, utils/wxCrypto.js, routes/pay.js | ✅（需真实商户证书才能联调） |
 | 派单系统 | services/dispatchService.js, routes/dispatch.js | ✅ |
-| 陪诊员端 | services/escortService.js, routes/escort.js | ✅ |
+| 工单端 | services/escortService.js, routes/escort.js | ✅ |
 | WebSocket | routes/wsServer.js, services/wsService.js | ✅ |
 | AI辅助接口 | services/aiService.js, routes/ai.js | ✅（需配置 ANTHROPIC_API_KEY，未配置时降级返回提示文案） |
 | 消息中心 | services/messageService.js, routes/message.js | ✅ |
 | 后台管理 | services/adminService.js, routes/admin.js | ✅ |
 | 数据库 | sql/init.sql, sql/seed.sql | ✅ |
 
-## 6. 尚未包含（需要你确认后再继续）
+## 6. 与融合小程序和 admin 的连接
 
-- `admin/`、`miniapp-user/`、`miniapp-escort/` 三个前端工程（本次只交付 Server）
-- 微信支付需要你提供真实的 `apiclient_key.pem`（商户私钥）和微信支付平台证书才能完整跑通
+当前仓库的融合小程序位于根目录 `miniapp-融合版（用户+工单）/`，admin 页面位于 `admin（后台）/`。融合小程序复用本服务端的身份与业务接口：
+
+- 普通用户调用 `POST /api/v1/auth/login`，使用微信 `code` 登录并获得 `ROLE.USER` 令牌。
+- 工单人员调用 `POST /api/v1/escort/login`，使用 admin 创建的手机号和密码登录并获得 `ROLE.ESCORT` 令牌。
+- admin 的“工单管理”使用 `POST /api/v1/admin/escorts/create` 创建待启用账号，并通过启用/禁用、订单派发等 API 管理工单人员；未启用或停用的账号不能登录或继续使用工单人员令牌。
+- admin 支持 `SUPER_ADMIN`、`COMMUNITY_ADMIN` 和 `READ_ONLY` 角色；只读管理员必须绑定社区，`READ_ONLY` 令牌只允许读取该社区数据，社区管理员仍受原有社区范围与只读写入限制。
+- 用户端订单、支付、AI、资料与消息接口仍由本 Server 提供；工单人员的接单、任务、资料和收入接口使用角色鉴权。
+
+融合小程序的导入、角色切换和账号开通步骤见 `miniapp-融合版（用户+工单）/README.md`。
+
+### 工单人员启停逻辑升级
+
+工单人员 `status` 字段是 `VARCHAR`，无需数据库结构迁移。部署此版本 Server 后，新建账号会处于 `disabled`，必须由 admin 启用；停用会立即阻断该工单人员的后续 API 请求。旧版本曾被“禁用”的账号此前也只保存为 `offline`，无法与普通离线账号区分；升级后请在 admin 中重新禁用这些旧账号。
+
+其他待接入项：
+
+- 微信支付需要真实的 `apiclient_key.pem`（商户私钥）和微信支付平台证书才能完整联调
 - 分账（第十三条，预留功能，接口未实现，仅数据库/配置层面留了开关）
 - 定时任务（超时重派已用内存 `setTimeout` 实现单机可用版本；多实例部署需要迁移到 Redis 分布式锁，文档 05-DISPATCH.md 里也提到了这一点）
 

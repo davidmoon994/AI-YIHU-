@@ -45,7 +45,7 @@ const DISPATCH_STATUS = Object.freeze({
   MANUAL: "manual"
 });
 
-// 陪诊员接单响应状态（response_status）
+// 工单人员接单响应状态（response_status）
 const RESPONSE_STATUS = Object.freeze({
   PENDING: "pending",
   ACCEPTED: "accepted",
@@ -70,19 +70,20 @@ const SERVICE_TYPE = Object.freeze({
 // 角色
 const ROLE = Object.freeze({
   SUPER_ADMIN: "SUPER_ADMIN",
+  READ_ONLY: "READ_ONLY",
   COMMUNITY_ADMIN: "COMMUNITY_ADMIN",
   ESCORT: "ESCORT",
   USER: "USER"
 });
 
-// 陪诊员在线状态（status）
+// 工单人员在线状态（status）
 const ESCORT_ONLINE_STATUS = Object.freeze({
   ONLINE: "online",
   OFFLINE: "offline",
   BUSY: "busy"
 });
 
-// 陪诊员工作状态（work_status）
+// 工单人员工作状态（work_status）
 const ESCORT_WORK_STATUS = Object.freeze({
   IDLE: "idle",
   WORKING: "working"

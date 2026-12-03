@@ -1,0 +1,1 @@
+.escort-nav{display:flex;align-items:center;justify-content:space-around;background:#fff;padding:18rpx 10rpx;border-bottom:1rpx solid #eee}.nav-item{font-size:24rpx;color:#666;padding:10rpx 16rpx;border-radius:24rpx}.nav-item.active{color:#1677ff;background:#eef6ff;font-weight:600}

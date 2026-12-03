@@ -133,7 +133,7 @@ async function createEscort(payload) {
   const passwordHash = await escortService.hashPassword(payload.password || "123456");
   const result = await db.query(
     `INSERT INTO escorts (name, phone, avatar, gender, id_card, community_id, status, work_status, password_hash, rating, total_orders, completed_orders, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'offline', 'idle', ?, 5.00, 0, 0, NOW(), NOW())`,
+     VALUES (?, ?, ?, ?, ?, ?, 'disabled', 'idle', ?, 5.00, 0, 0, NOW(), NOW())`,
     [payload.name, payload.phone, payload.avatar || null, payload.gender || null, payload.idCard || null, payload.communityId, passwordHash]
   );
   return { id: result.insertId };
@@ -142,13 +142,13 @@ async function createEscort(payload) {
 async function approveEscort(escortId) {
   const result = await db.query("UPDATE escorts SET status = 'offline', updated_at = NOW() WHERE id = ?", [escortId]);
   if (result.affectedRows === 0) {
-    throw new BizError(404, "陪诊员不存在");
+    throw new BizError(404, "工单人员不存在");
   }
   return { escortId };
 }
 
 async function disableEscort(escortId) {
-  await db.query("UPDATE escorts SET status = 'offline', work_status = 'idle', updated_at = NOW() WHERE id = ?", [escortId]);
+  await db.query("UPDATE escorts SET status = 'disabled', work_status = 'idle', updated_at = NOW() WHERE id = ?", [escortId]);
   return { escortId };
 }
 
@@ -268,8 +268,8 @@ async function createAdmin({ username, password, realName, role, communityId }) 
   const bcrypt = require("bcrypt");
   if (!username || !/^[A-Za-z0-9_@.-]{3,50}$/.test(username)) throw new BizError(400, "管理员账号需为3-50位字母、数字或常用符号");
   if (!password || password.length < 6) throw new BizError(400, "密码至少6位");
-  if (!["SUPER_ADMIN", "COMMUNITY_ADMIN"].includes(role)) throw new BizError(400, "管理员角色不合法");
-  if (role === "COMMUNITY_ADMIN" && !communityId) throw new BizError(400, "社区管理员必须绑定社区");
+  if (!["SUPER_ADMIN", "COMMUNITY_ADMIN", "READ_ONLY"].includes(role)) throw new BizError(400, "管理员角色不合法");
+  if (["COMMUNITY_ADMIN", "READ_ONLY"].includes(role) && !communityId) throw new BizError(400, "社区管理员和只读管理员必须绑定社区");
   if (role === "SUPER_ADMIN") communityId = null;
   const exists = await db.query("SELECT id FROM admins WHERE username = ? LIMIT 1", [username]);
   if (exists.length) throw new BizError(409, "管理员账号已存在");
@@ -285,8 +285,8 @@ async function createAdmin({ username, password, realName, role, communityId }) 
 async function updateAdmin({ id, realName, role, communityId }) {
   const rows = await db.query("SELECT id, role, community_id, status FROM admins WHERE id = ? LIMIT 1", [id]);
   if (!rows.length) throw new BizError(404, "管理员不存在");
-  if (!["SUPER_ADMIN", "COMMUNITY_ADMIN"].includes(role)) throw new BizError(400, "管理员角色不合法");
-  if (role === "COMMUNITY_ADMIN" && !communityId) throw new BizError(400, "社区管理员必须绑定社区");
+  if (!["SUPER_ADMIN", "COMMUNITY_ADMIN", "READ_ONLY"].includes(role)) throw new BizError(400, "管理员角色不合法");
+  if (["COMMUNITY_ADMIN", "READ_ONLY"].includes(role) && !communityId) throw new BizError(400, "社区管理员和只读管理员必须绑定社区");
   if (role === "SUPER_ADMIN") communityId = null;
   if (rows[0].role === "SUPER_ADMIN" && role !== "SUPER_ADMIN") {
     const active = await db.query("SELECT COUNT(*) AS cnt FROM admins WHERE role = 'SUPER_ADMIN' AND status = 1");

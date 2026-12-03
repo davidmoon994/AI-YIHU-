@@ -189,7 +189,7 @@ async function reorder(userId, orderId) {
 }
 
 /**
- * 供 Service 内部（支付回调、派单、陪诊员流程）统一变更订单状态并写日志
+ * 供 Service 内部（支付回调、派单、工单人员流程）统一变更订单状态并写日志
  */
 async function transitionStatus(conn, orderId, fromStatuses, toStatus, remark) {
   const placeholders = fromStatuses.map(() => "?").join(",");

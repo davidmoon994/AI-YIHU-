@@ -41,7 +41,7 @@ router.post(
   }
 );
 
-// GET /api/v1/dispatch/eligible-escorts —— 查询订单可人工派单的服务人员
+// GET /api/v1/dispatch/eligible-escorts —— 查询订单可人工派单的工单人员
 router.get("/eligible-escorts", requireRole(ROLE.SUPER_ADMIN, ROLE.COMMUNITY_ADMIN), requireQuery(["orderId"]), async (req, res, next) => {
   try {
     const list = await dispatchService.getEligibleEscorts(req.query.orderId, req.user.role, req.user.communityId);

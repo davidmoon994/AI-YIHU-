@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "服务资料",
+  "navigationBarBackgroundColor": "#1677ff",
+  "navigationBarTextStyle": "white",
+  "usingComponents": {
+    "escort-nav": "/components/escort-nav/index"
+  }
+}

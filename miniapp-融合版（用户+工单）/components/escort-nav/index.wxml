@@ -1,0 +1,6 @@
+<view class="escort-nav" wx:if="{{isEscort}}">
+  <view class="nav-item {{current === 'home' ? 'active' : ''}}" bindtap="go" data-page="home">工作台</view>
+  <view class="nav-item {{current === 'order' ? 'active' : ''}}" bindtap="go" data-page="order">接单</view>
+  <view class="nav-item {{current === 'task' ? 'active' : ''}}" bindtap="go" data-page="task">任务</view>
+  <view class="nav-item {{current === 'wallet' ? 'active' : ''}}" bindtap="go" data-page="wallet">收入</view>
+</view>

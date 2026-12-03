@@ -1,7 +1,7 @@
 # AI 社区就医陪诊服务
 
 > 基于 AI 的社区陪诊系统，为社区居民提供专业陪诊、代挂号、接送、AI 问诊等服务。  
-> 包含用户端小程序、陪诊员端小程序、运营后台三端。
+> 包含融合后的用户/工单端微信小程序、运营后台和 Express 服务端。
 
 ---
 
@@ -15,20 +15,10 @@
 │   ├── sql/                 数据库初始化 + 种子数据
 │   └── app.js              入口文件
 │
-├── miniapp-user（用户端）/   微信小程序 - 用户端
-│   ├── pages/index/         首页（自动登录 + 服务入口）
-│   ├── pages/ai/            AI 问诊（智能对话）
-│   ├── pages/service/       服务下单（4步流程）
-│   ├── pages/mine/          我的（订单 + 消息）
-│   └── custom-tab-bar/      自定义底部导航
-│
-├── miniapp-escort（陪诊员端）/ 微信小程序 - 陪诊员端
-│   ├── pages  home/         首页仪表盘
-│   ├── pages  order/        接单管理
-│   ├── pages  task/         任务执行（到达→服务→完成）
-│   ├── pages  wallet/       收入钱包
-│   ├── pages  learn/        学习中心
-│   └── custom-tab-bar/      自定义底部导航
+├── miniapp-融合版（用户+工单）/ 单个微信小程序工程（导入与上传入口）
+│   ├── pages/                用户与工单端全部页面
+│   ├── components/           工单端工作页导航
+│   └── app.js                双角色会话与 API 请求
 │
 └── admin（后台）/            Vue + Element UI 运营后台
     └── index.html           单文件 SPA（CDN 加载）
@@ -41,11 +31,11 @@
 | 模块 | 技术 | 说明 |
 |------|------|------|
 | 后端 | Express 5 + MySQL2 | REST API + WebSocket |
-| 认证 | JWT | 三种角色（用户/陪诊员/管理员）|
+| 认证 | JWT | 三种角色（用户/工单人员/管理员）|
 | 支付 | 微信支付 V3 | 下单 → 支付 → 退款全链路 |
 | AI | Anthropic Claude | 症状分析 / 科室推荐 / 就医规划 |
 | 用户端 | 微信小程序原生 | 4 Tab 页面 |
-| 陪诊员端 | 微信小程序原生 | 5 Tab 页面 |
+| 工单端 | 微信小程序原生 | 角色切换与工单处理 |
 | 后台 | Vue 2 + Element UI | CDN 加载，无需构建 |
 
 ---
@@ -105,25 +95,16 @@ http://localhost:3000/admin
 ```
 
 - 默认管理员账号：`admin` / `admin123`
-- 功能：运营总览、订单管理、陪诊员管理、社区配置
+- 功能：运营总览、订单管理、工单管理、社区配置
 
-### 5. 运行用户端小程序
+### 5. 运行融合版小程序
 
 1. 打开**微信开发者工具** → 导入项目
-2. 目录选择：`miniapp-user（用户端）/`
-3. AppID：`wxce306b36ada907da`（或使用测试号）
-4. 修改 `app.js` 第 2 行的 `API_BASE`：
-   ```javascript
-   const API_BASE = 'http://你的本机IP:3000/api/v1'
-   ```
-5. 在**详情 → 本地设置**中勾选「不校验合法域名」
-
-### 6. 运行陪诊员端小程序
-
-1. 再开一个微信开发者工具窗口 → 导入项目
-2. 目录选择：`miniapp-escort（陪诊员端）/`
-3. 同样修改 `app.js` 中的 `API_BASE`
-4. 同样勾选「不校验合法域名」
+2. 目录选择：`miniapp-融合版（用户+工单）/`
+3. 用户可在“我的”页打开工单工作台；工单人员使用 admin 中开通的手机号/密码登录。
+4. 融合版 API 地址配置在 `app.js`，默认使用生产地址 `https://yihu.nnrike.ink/api/v1`。
+5. 按微信公众平台的服务器域名配置要求，将该 HTTPS 域名加入小程序 request/uploadFile 合法域名。
+6. 与 admin/Server 的账号流程见 `miniapp-融合版（用户+工单）/README.md`。
 
 ---
 
@@ -131,7 +112,7 @@ http://localhost:3000/admin
 
 ```
 用户下单 → 微信支付 → 系统派单（自动/人工）
-    → 陪诊员接单 → 到达 → 开始服务 → 完成
+    → 工单人员接单 → 到达 → 开始服务 → 完成
     → 订单结算 → 收入到账
 ```
 
@@ -160,7 +141,7 @@ http://localhost:3000/admin
 | order | `/order/create` `/order/list` | 下单 / 订单列表 |
 | pay | `/pay/create` `/pay/refund` | 支付 / 退款 |
 | ai | `/ai/chat` `/ai/department` | AI 对话 / 科室推荐 |
-| escort | `/escort/dashboard` `/escort/accept` | 陪诊员首页 / 接单 |
+| escort | `/escort/dashboard` `/escort/accept` | 工单人员首页 / 接单 |
 | dispatch | `/dispatch/auto` `/dispatch/manual` | 自动/人工派单 |
 | admin | `/admin/login` `/admin/dashboard` | 管理员登录 / 总览 |
 
@@ -181,7 +162,7 @@ http://localhost:3000/admin
 
 ### 小程序端配置
 
-两个小程序的 `app.js` 顶部均需配置后端地址：
+融合小程序在 `miniapp-融合版（用户+工单）/app.js` 中配置后端 API 地址：
 ```javascript
 const API_BASE = 'https://your-domain.com/api/v1'
 ```

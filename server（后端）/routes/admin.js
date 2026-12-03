@@ -8,7 +8,7 @@ const messageService = require("../services/messageService");
 const iconService = require("../services/iconService");
 const db = require("../db");
 const { success, successPage } = require("../utils/response");
-const { authenticate, requireRole, enforceCommunityScope } = require("../middleware/auth");
+const { authenticate, requireRole, requireReadOnlyGuard, enforceCommunityScope } = require("../middleware/auth");
 const { requireBody, requireQuery } = require("../middleware/validator");
 const { ROLE } = require("../utils/constants");
 const { BizError } = require("../middleware/error");
@@ -69,13 +69,14 @@ router.post("/login", requireBody(["username", "password"]), async (req, res, ne
   }
 });
 
-router.use(authenticate, requireRole(ROLE.SUPER_ADMIN, ROLE.COMMUNITY_ADMIN));
+router.use(authenticate, requireRole(ROLE.SUPER_ADMIN, ROLE.COMMUNITY_ADMIN, ROLE.READ_ONLY), requireReadOnlyGuard);
 
-// 阶段23：管理员权限模型固定为两级
+// 管理员权限分为三类
 // SUPER_ADMIN：拥有全部后台管理权限
 // COMMUNITY_ADMIN：仅可读取自己所属社区范围的数据，禁止任何写操作
+// READ_ONLY：仅可读取自己所属社区范围的数据
 router.use((req, res, next) => {
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && req.user.role !== ROLE.SUPER_ADMIN) {
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && req.user.role === ROLE.COMMUNITY_ADMIN) {
     return next(new BizError(403, "社区管理员为只读账号，无权修改后台数据"));
   }
   next();
@@ -132,7 +133,7 @@ router.post("/users/enable", requireBody(["userId"]), async (req, res, next) => 
   }
 });
 
-// ===== 陪诊员管理 =====
+// ===== 工单管理 =====
 router.get("/escorts", enforceCommunityScope, async (req, res, next) => {
   try {
     const { page = 1, pageSize = 20, communityId } = req.query;
@@ -146,7 +147,7 @@ router.get("/escorts", enforceCommunityScope, async (req, res, next) => {
 router.get("/escorts/detail", enforceCommunityScope, requireQuery(["escortId"]), async (req, res, next) => {
   try {
     const rows = await db.query("SELECT * FROM escorts WHERE id = ? LIMIT 1", [req.query.escortId]);
-    if (rows.length === 0) throw new BizError(404, "陪诊员不存在");
+    if (rows.length === 0) throw new BizError(404, "工单人员不存在");
     return success(res, rows[0]);
   } catch (err) {
     return next(err);

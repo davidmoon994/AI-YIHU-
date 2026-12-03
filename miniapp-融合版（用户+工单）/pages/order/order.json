@@ -1,0 +1,5 @@
+{
+  "usingComponents": {
+    "escort-nav": "/components/escort-nav/index"
+  }
+}

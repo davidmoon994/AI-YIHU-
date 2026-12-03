@@ -1,5 +1,5 @@
 -- ============================================================
--- 阶段18：服务人员收入结算与订单佣金体系
+-- 阶段18：工单人员收入结算与订单佣金体系
 -- 说明：仅建立平台内部结算账，不自动发起真实提现/打款。
 -- 可重复执行。
 -- ============================================================
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS `escort_settlements` (
   `gross_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '订单实际支付总额',
   `commission_rate` DECIMAL(5,2) NOT NULL DEFAULT 0.00 COMMENT '平台抽佣比例(%)',
   `platform_fee` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '平台服务费',
-  `escort_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '服务人员应结算金额',
+  `escort_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '工单人员应结算金额',
   `settlement_status` VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/SETTLED',
   `settled_at` DATETIME DEFAULT NULL,
   `settled_by` BIGINT DEFAULT NULL,

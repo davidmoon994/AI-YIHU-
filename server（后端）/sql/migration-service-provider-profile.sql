@@ -1,4 +1,4 @@
--- AI-YIHU 阶段12：服务人员资料与服务能力
+-- AI-YIHU 阶段12：工单人员资料与服务能力
 -- 兼容现有 escorts 表，不修改原字段。
 
 CREATE TABLE IF NOT EXISTS `escort_service_profiles` (

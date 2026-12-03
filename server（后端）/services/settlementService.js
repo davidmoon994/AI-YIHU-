@@ -4,7 +4,7 @@ const db = require("../db");
 const { BizError } = require("../middleware/error");
 
 /**
- * 计算并创建服务人员结算记录。
+ * 计算并创建工单人员结算记录。
  * 仅负责平台内部记账，不执行真实提现/微信打款。
  * 唯一订单一条记录，重复调用保持幂等。
  */
@@ -24,7 +24,7 @@ async function createSettlementForOrder(orderId, conn = db) {
     throw new BizError(409, "只有已完成订单才能生成结算记录");
   }
   if (!order.escort_id) {
-    throw new BizError(409, "订单尚未绑定服务人员，无法结算");
+    throw new BizError(409, "订单尚未绑定工单人员，无法结算");
   }
   if (order.payment_status !== "SUCCESS") {
     throw new BizError(409, "订单尚未支付成功，无法结算");

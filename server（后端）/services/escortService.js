@@ -13,9 +13,13 @@ const SALT_ROUNDS = 10;
 async function login(phone, password) {
   const rows = await db.query("SELECT * FROM escorts WHERE phone = ? LIMIT 1", [phone]);
   if (rows.length === 0) {
-    throw new BizError(BIZ_CODE.ESCORT_NOT_FOUND, "服务人员不存在");
+    throw new BizError(BIZ_CODE.ESCORT_NOT_FOUND, "工单人员不存在");
   }
   const escort = rows[0];
+
+  if (escort.status === 'disabled') {
+    throw new BizError(403, "工单人员账号未启用或已停用，请联系管理员");
+  }
 
   const passwordOk = await bcrypt.compare(password, escort.password_hash || "");
   if (!passwordOk) {
@@ -29,7 +33,7 @@ async function login(phone, password) {
 async function getDashboard(escortId) {
   const rows = await db.query("SELECT * FROM escorts WHERE id = ? LIMIT 1", [escortId]);
   if (rows.length === 0) {
-    throw new BizError(BIZ_CODE.ESCORT_NOT_FOUND, "服务人员不存在");
+    throw new BizError(BIZ_CODE.ESCORT_NOT_FOUND, "工单人员不存在");
   }
   const escort = rows[0];
 
@@ -68,7 +72,7 @@ async function arriveOrder(escortId, orderId) {
     if (!check.length || Number(check[0].escort_id) !== Number(escortId)) {
       throw new BizError(403, "无权限操作该订单");
     }
-    await orderService.transitionStatus(conn, orderId, [ORDER_STATUS.ASSIGNED], ORDER_STATUS.ARRIVED, "服务人员到达");
+    await orderService.transitionStatus(conn, orderId, [ORDER_STATUS.ASSIGNED], ORDER_STATUS.ARRIVED, "工单人员到达");
   });
 }
 

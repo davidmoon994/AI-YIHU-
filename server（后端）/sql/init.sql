@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
--- 陪诊员表
+-- 工单人员表
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `escorts` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,

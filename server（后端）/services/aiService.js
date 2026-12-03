@@ -22,7 +22,7 @@ async function isAiEnabled() {
 async function callModel(userMessage) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return "AI助手当前暂未配置，建议直接联系社区陪诊员或前往医院咨询导诊台。";
+    return "AI助手当前暂未配置，建议直接联系社区工单人员或前往医院咨询导诊台。";
   }
   try {
     const { data } = await axios.post(
@@ -39,7 +39,7 @@ async function callModel(userMessage) {
     return textBlock ? textBlock.text : "抱歉，暂时无法生成回复，请稍后再试。";
   } catch (err) {
     logger.error(`[AI CALL ERROR] ${err.message}`);
-    return "AI助手暂时繁忙，请稍后再试，或直接联系社区陪诊员。";
+    return "AI助手暂时繁忙，请稍后再试，或直接联系社区工单人员。";
   }
 }
 

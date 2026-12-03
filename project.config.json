@@ -15,8 +15,8 @@
     "minifyWXML": true
   },
   "compileType": "miniprogram",
-  "miniprogramRoot": "miniapp-user（用户端）/",
-  "projectname": "AI陪诊服务",
+  "miniprogramRoot": "miniapp-融合版（用户+工单）/",
+  "projectname": "AI家庭服务用户工单端",
   "appid": "wxce306b36ada907da",
   "simulatorPluginLibVersion": {},
   "packOptions": {
