@@ -38,7 +38,7 @@ Page({
     selectedType: 'medical_escort', currentServiceLabel: '就医陪诊', currentSubjectLabel: '服务对象', subjectPlaceholder: '姓名',
     serviceFields: SERVICE_FORMS.medical_escort, serviceExtra: {},
     patients: [], selectedPatient: null, showPatientForm: false,
-    newPatient: { name: '', phone: '', idCard: '', relation: 'self', gender: 'male' },
+    newPatient: { name: '', phone: '', idCard: '', relationship: '本人', gender: 'male' },
     addresses: [], selectedAddress: null, showAddressForm: false,
     newAddress: { receiverName: '', receiverPhone: '', province: '', city: '', district: '', detailAddress: '' },
     appointmentDate: '', appointmentTime: '', minDate: '', remark: '', submitting: false, step: 1
@@ -61,8 +61,20 @@ Page({
     this.loadData()
   },
   async loadData() { if (!(await app.ensureLogin())) return; this.loadPatients(); this.loadAddresses() },
-  async loadPatients() { try { const list=await app.request({url:'/patient/list'}); this.setData({patients:list||[]}) } catch(e){console.error(e)} },
-  async loadAddresses() { try { const list=await app.request({url:'/address/list'}); this.setData({addresses:list||[]}) } catch(e){console.error(e)} },
+  async loadPatients() {
+    try {
+      const list = await app.request({ url: '/patient/list' })
+      const patients = (list || []).map(item => ({ ...item, idCard: item.idCard || item.id_card || '', relationship: item.relationship || '', relation: item.relationship || '' }))
+      this.setData({ patients })
+    } catch (e) { console.error('loadPatients error', e) }
+  },
+  async loadAddresses() {
+    try {
+      const list = await app.request({ url: '/address/list' })
+      const addresses = (list || []).map(item => ({ ...item, receiverName: item.receiverName || item.receiver_name || '', receiverPhone: item.receiverPhone || item.receiver_phone || '', detailAddress: item.detailAddress || item.detail_address || '' }))
+      this.setData({ addresses })
+    } catch (e) { console.error('loadAddresses error', e) }
+  },
 
   selectServiceType(e) {
     const value=e.currentTarget.dataset.value; const item=this.data.serviceTypes.find(x=>x.value===value)||{}
@@ -73,14 +85,14 @@ Page({
   onPatientInput(e){ const field=e.currentTarget.dataset.field; const value=e.detail ? e.detail.value : e.currentTarget.dataset.value; this.setData({[`newPatient.${field}`]:value}) },
   async savePatient(){
     const {name}=this.data.newPatient; if(!name) return wx.showToast({title:'请输入服务对象姓名',icon:'none'})
-    try { const result=await app.request({url:'/patient/create',method:'POST',data:this.data.newPatient}); this.setData({showPatientForm:false,selectedPatient:result,newPatient:{name:'',phone:'',idCard:'',relation:'self',gender:'male'}}); this.loadPatients() } catch(e){console.error(e)}
+    try { const result=await app.request({url:'/patient/create',method:'POST',data:this.data.newPatient}); const patient={...this.data.newPatient,id:result.id,relation:this.data.newPatient.relationship}; this.setData({showPatientForm:false,selectedPatient:patient,newPatient:{name:'',phone:'',idCard:'',relationship:'本人',gender:'male'}}); this.loadPatients() } catch(e){console.error(e)}
   },
   selectAddress(e){ this.setData({selectedAddress:this.data.addresses[e.currentTarget.dataset.idx]}) },
   openAddressForm(){ this.setData({showAddressForm:true}) },
   onAddressInput(e){ this.setData({[`newAddress.${e.currentTarget.dataset.field}`]:e.detail.value}) },
   async saveAddress(){
     const a=this.data.newAddress; if(!a.receiverName||!a.receiverPhone||!a.detailAddress) return wx.showToast({title:'请填写联系人、电话和详细地址',icon:'none'})
-    try { const result=await app.request({url:'/address/create',method:'POST',data:a}); this.setData({showAddressForm:false,selectedAddress:result,newAddress:{receiverName:'',receiverPhone:'',province:'',city:'',district:'',detailAddress:''}}); this.loadAddresses() } catch(e){console.error(e)}
+    try { const result=await app.request({url:'/address/create',method:'POST',data:a}); this.setData({showAddressForm:false,selectedAddress:{...a,id:result.id},newAddress:{receiverName:'',receiverPhone:'',province:'',city:'',district:'',detailAddress:''}}); this.loadAddresses() } catch(e){console.error(e)}
   },
   onExtraInput(e){ this.setData({[`serviceExtra.${e.currentTarget.dataset.key}`]:e.detail.value}) },
   onDateChange(e){this.setData({appointmentDate:e.detail.value})}, onTimeChange(e){this.setData({appointmentTime:e.detail.value})}, onRemarkInput(e){this.setData({remark:e.detail.value})},
@@ -92,12 +104,83 @@ Page({
     if(step===4){ if(!selectedAddress) return wx.showToast({title:'请选择服务地址',icon:'none'}); if(!appointmentDate||!appointmentTime) return wx.showToast({title:'请选择预约时间',icon:'none'}); return this.setData({step:5}) }
   },
   prevStep(){if(this.data.step>1)this.setData({step:this.data.step-1})}, closeOverlay(){this.setData({showPatientForm:false,showAddressForm:false})},
-  async submitOrder(){
-    if(this.data.submitting)return; this.setData({submitting:true})
-    const d=this.data; const detail={serviceType:d.selectedType,serviceName:d.currentServiceLabel,serviceDetails:d.serviceExtra,userRemark:d.remark}
+  async submitOrder() {
+    if (this.data.submitting) return
+    this.setData({ submitting: true })
+    const d = this.data
+    const detail = {
+      serviceType: d.selectedType,
+      serviceName: d.currentServiceLabel,
+      serviceDetails: d.serviceExtra,
+      userRemark: d.remark
+    }
+
     try {
-      const result=await app.request({url:'/order/create',method:'POST',data:{serviceType:d.selectedType,patientId:d.selectedPatient.id,addressId:d.selectedAddress.id,appointmentTime:`${d.appointmentDate} ${d.appointmentTime}:00`,hospitalName:d.serviceExtra.hospitalName||null,departmentName:d.serviceExtra.departmentName||null,remark:JSON.stringify(detail)}})
-      wx.showModal({title:'预约提交成功',content:`订单号：${result.orderNo||''}\n工单人员将尽快为您安排服务。`,showCancel:false,success:()=>wx.switchTab({url:'/pages/mine/mine'})})
-    } catch(e){console.error(e)} finally {this.setData({submitting:false})}
+      const result = await app.request({
+        url: '/order/create',
+        method: 'POST',
+        data: {
+          serviceType: d.selectedType,
+          patientId: d.selectedPatient.id,
+          addressId: d.selectedAddress.id,
+          appointmentTime: `${d.appointmentDate} ${d.appointmentTime}:00`,
+          hospitalName: d.serviceExtra.hospitalName || null,
+          departmentName: d.serviceExtra.departmentName || null,
+          remark: JSON.stringify(detail)
+        }
+      })
+      const orderId = result && (result.orderId || result.id)
+
+      if (!orderId) {
+        wx.showToast({ title: '订单已提交，请在我的订单查看', icon: 'none' })
+        wx.switchTab({ url: '/pages/mine/mine' })
+        return
+      }
+
+      wx.showModal({
+        title: '预约已提交',
+        content: `订单号：${result.orderNo || orderId}\n支付完成后，工单才会进入派单流程。`,
+        confirmText: '立即支付',
+        cancelText: '稍后支付',
+        success: (modalResult) => {
+          if (modalResult.confirm) {
+            this.payOrder(orderId)
+          } else {
+            wx.switchTab({ url: '/pages/mine/mine' })
+          }
+        },
+        fail: () => wx.switchTab({ url: '/pages/mine/mine' })
+      })
+    } catch (e) {
+      console.error('submitOrder error', e)
+    } finally {
+      this.setData({ submitting: false })
+    }
+  },
+
+  async payOrder(orderId) {
+    try {
+      const payParams = await app.request({
+        url: '/pay/create',
+        method: 'POST',
+        data: { orderId }
+      })
+      wx.requestPayment({
+        ...payParams,
+        success: () => {
+          wx.showToast({ title: '支付成功', icon: 'success' })
+          wx.switchTab({ url: '/pages/mine/mine' })
+        },
+        fail: (error) => {
+          console.error('requestPayment error', error)
+          wx.showToast({ title: '支付未完成，可稍后在我的订单支付', icon: 'none' })
+          wx.switchTab({ url: '/pages/mine/mine' })
+        }
+      })
+    } catch (e) {
+      console.error('payOrder error', e)
+      wx.showToast({ title: '支付发起失败，可稍后在我的订单重试', icon: 'none' })
+      wx.switchTab({ url: '/pages/mine/mine' })
+    }
   }
 })
