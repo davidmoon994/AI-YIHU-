@@ -33,6 +33,7 @@ services:
     volumes:
       - yihu-uploads:/app/uploads
       - yihu-logs:/app/logs
+      - ./admin（后台）:/admin（后台）:ro
       # 私钥与微信支付平台证书只保存在 VPS，不进入 Git 或镜像。
       - ./server（后端）/cert:/app/cert:ro
     depends_on:
