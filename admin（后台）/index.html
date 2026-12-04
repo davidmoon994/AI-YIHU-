@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI社区服务 - 后台管理系统</title>
+  <title>宜护家庭服务后台</title>
   <!-- Vue 2 + Element UI + axios + echarts (CDN) -->
   <link rel="stylesheet" href="https://unpkg.com/element-ui@2.15.14/lib/theme-chalk/index.css" crossorigin="anonymous" />
   <script src="https://unpkg.com/vue@2.7.16/dist/vue.min.js" crossorigin="anonymous"></script>
@@ -47,7 +47,7 @@
   <!-- 登录页 -->
   <div v-if="!isLoggedIn" class="login-page">
     <div class="login-card">
-      <h2>AI社区服务 后台管理</h2>
+      <h2>宜护家庭服务后台</h2>
       <el-form :model="loginForm" label-width="0">
         <el-form-item>
           <el-input v-model="loginForm.username" placeholder="管理员账号" prefix-icon="el-icon-user" @keyup.enter.native="handleLogin" />
@@ -65,7 +65,7 @@
   <!-- 主界面 -->
   <template v-else>
     <div class="sidebar">
-      <div class="sidebar-title">AI社区服务管理后台</div>
+      <div class="sidebar-title">宜护家庭服务后台</div>
       <el-menu :default-active="$route.path" router background-color="#304156" text-color="#bfcbd9" active-text-color="#409eff">
         <el-menu-item index="/dashboard"><i class="el-icon-s-data"></i><span>运营总览</span></el-menu-item>
         <el-menu-item index="/orders"><i class="el-icon-s-order"></i><span>订单管理</span></el-menu-item>

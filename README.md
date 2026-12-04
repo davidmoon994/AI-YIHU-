@@ -157,7 +157,7 @@ http://localhost:3000/admin
 | MYSQL_HOST | 数据库地址 | 127.0.0.1 |
 | MYSQL_PASSWORD | 数据库密码 | your_password |
 | JWT_SECRET | JWT 签名密钥 | random_string |
-| WX_APPID | 小程序 AppID | wxce306b36ada907da |
+| WX_APPID | 小程序 AppID | wxccbd1ca8d8f23402 |
 | WX_SECRET | 小程序密钥 | your_wx_secret |
 
 ### 小程序端配置
