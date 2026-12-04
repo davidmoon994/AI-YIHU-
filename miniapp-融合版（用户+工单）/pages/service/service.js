@@ -109,7 +109,9 @@ Page({
     if(step===3){ const missing=serviceFields.find(f=>f.required&&!serviceExtra[f.key]); if(missing) return wx.showToast({title:`请填写${missing.label}`,icon:'none'}); return this.setData({step:4}) }
     if(step===4){ if(!selectedAddress) return wx.showToast({title:'请选择服务地址',icon:'none'}); if(!appointmentDate||!appointmentTime) return wx.showToast({title:'请选择预约时间',icon:'none'}); return this.setData({step:5}) }
   },
-  prevStep(){if(this.data.step>1)this.setData({step:this.data.step-1})}, closeOverlay(){this.setData({showPatientForm:false,showAddressForm:false})},
+  prevStep(){if(this.data.step>1)this.setData({step:this.data.step-1})},
+  noop() {},
+  closeOverlay(){this.setData({showPatientForm:false,showAddressForm:false})},
   async submitOrder() {
     if (this.data.submitting) return
     this.setData({ submitting: true })
