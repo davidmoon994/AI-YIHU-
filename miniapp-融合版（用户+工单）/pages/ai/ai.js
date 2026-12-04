@@ -44,6 +44,10 @@ Page({
       return
     }
 
+    const history = this.data.messages.slice(-10).map(item => ({
+      role: item.role === 'ai' ? 'assistant' : item.role,
+      content: item.content
+    }))
     this.addUserMessage(text)
     this.setData({ inputText: '', sending: true, showQuickPanel: false })
 
@@ -51,11 +55,11 @@ Page({
       const result = await app.request({
         url: '/ai/chat',
         method: 'POST',
-        data: { message: text }
+        data: { message: text, history }
       })
       this.addAiMessage(result.reply || result.message || JSON.stringify(result))
     } catch (e) {
-      this.addAiMessage('抱歉，请求出错了，请稍后再试。')
+      this.addAiMessage(e.message || '抱歉，请求出错了，请稍后再试。')
     } finally {
       this.setData({ sending: false })
       this.scrollToBottom()
@@ -102,7 +106,7 @@ Page({
       }
       this.addAiMessage(result.reply || result.message || JSON.stringify(result))
     } catch (e) {
-      this.addAiMessage('抱歉，请求出错了，请稍后再试。')
+      this.addAiMessage(e.message || '抱歉，请求出错了，请稍后再试。')
     } finally {
       this.setData({ sending: false })
       this.scrollToBottom()
@@ -119,12 +123,16 @@ Page({
       return
     }
 
+    const history = this.data.messages.slice(-10).map(item => ({
+      role: item.role === 'ai' ? 'assistant' : item.role,
+      content: item.content
+    }))
     this.addUserMessage(text)
     this.setData({ inputText: '', sending: true })
 
     try {
       let url = '/ai/chat'
-      let data = { message: text }
+      let data = { message: text, history }
 
       if (this._nextAction === 'department') {
         url = '/ai/department'
@@ -141,10 +149,10 @@ Page({
       }
 
       const result = await app.request({ url, method: 'POST', data })
-      const content = result.reply || result.plan || result.department || result.message || JSON.stringify(result)
+      const content = result.reply || result.plan || result.recommendation || result.process || result.department || result.message || JSON.stringify(result)
       this.addAiMessage(content)
     } catch (e) {
-      this.addAiMessage('抱歉，请求出错了，请稍后再试。')
+      this.addAiMessage(e.message || '抱歉，请求出错了，请稍后再试。')
     } finally {
       this.setData({ sending: false })
       this.scrollToBottom()

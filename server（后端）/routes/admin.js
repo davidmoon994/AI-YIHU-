@@ -154,6 +154,39 @@ router.get("/escorts/detail", enforceCommunityScope, requireQuery(["escortId"]),
   }
 });
 
+router.get("/escorts/skills", requireQuery(["escortId"]), async (req, res, next) => {
+  try {
+    const escorts = await db.query("SELECT community_id FROM escorts WHERE id = ? AND is_deleted = 0 LIMIT 1", [req.query.escortId]);
+    if (escorts.length === 0) throw new BizError(404, "工单人员不存在");
+    if (req.user.role !== ROLE.SUPER_ADMIN && String(escorts[0].community_id) !== String(req.user.communityId)) {
+      throw new BizError(403, "无权查看其他社区的工单人员服务能力");
+    }
+    const skills = await db.query(
+      "SELECT service_type, approval_status, review_remark, updated_at FROM escort_service_skills WHERE escort_id = ? ORDER BY service_type",
+      [req.query.escortId]
+    );
+    return success(res, skills);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post("/escorts/skills/review", requireRole(ROLE.SUPER_ADMIN), requireBody(["escortId", "serviceType", "approvalStatus"]), async (req, res, next) => {
+  try {
+    const { escortId, serviceType, approvalStatus } = req.body;
+    if (!["approved", "rejected"].includes(approvalStatus)) throw new BizError(400, "审核状态无效");
+    const result = await db.query(
+      "UPDATE escort_service_skills SET approval_status = ?, review_remark = ?, updated_at = NOW() WHERE escort_id = ? AND service_type = ?",
+      [approvalStatus, String(req.body.reviewRemark || "").trim().slice(0, 255) || null, escortId, serviceType]
+    );
+    if (result.affectedRows === 0) throw new BizError(404, "未找到该服务能力申请");
+    await adminService.writeOperationLog(req.user.userId, "escort", `skill_${approvalStatus}`, req, "success");
+    return success(res, { escortId, serviceType, approvalStatus });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.post("/escorts/create", requireBody(["name", "phone", "communityId"]), async (req, res, next) => {
   try {
     const result = await adminService.createEscort(req.body);

@@ -12,7 +12,7 @@ router.use(authenticate);
 
 router.post("/chat", requireBody(["message"]), async (req, res, next) => {
   try {
-    const result = await aiService.chat(req.user.userId, req.body.message);
+    const result = await aiService.chat(req.user.userId, req.body.message, req.body.history);
     return success(res, result);
   } catch (err) {
     return next(err);

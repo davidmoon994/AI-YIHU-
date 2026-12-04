@@ -19,7 +19,7 @@ router.get("/list", async (req, res, next) => {
   }
 });
 
-router.post("/create", requireBody(["receiverName", "receiverPhone", "province", "city", "district", "detailAddress"]), async (req, res, next) => {
+router.post("/create", requireBody(["receiverName", "receiverPhone", "detailAddress"]), async (req, res, next) => {
   try {
     const result = await addressService.create(req.user.userId, req.body);
     return success(res, result);

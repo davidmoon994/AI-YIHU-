@@ -35,6 +35,11 @@ Page({
     const status=order.order_status||order.status
     const activeIndex=status==='assigned'?0:status==='arrived'?1:status==='serving'?2:status==='completed'?3:0
     const confirmations=order.serviceConfirmations||[]
+    let remarkData={}
+    try { remarkData=order.remark ? JSON.parse(order.remark) : {} } catch(e) { remarkData={} }
+    const detailValues=remarkData.serviceDetails||{}
+    const detailLabels={hospitalName:'医院',departmentName:'科室',serviceNeed:'服务需求',mobility:'行动情况',age:'年龄',careNeed:'照护需求',healthCondition:'身体情况',specialAttention:'注意事项',guardianInfo:'监护人信息',petType:'宠物品种',petAge:'宠物年龄',feedingHabit:'喂食与习性'}
+    const requirements=Object.entries(detailValues).filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()).map(([name,value])=>({label:detailLabels[name]||name,value:String(value)}))
     const hasPre=confirmations.some(x=>x.confirm_stage==='pre_service')
     const hasHandover=confirmations.some(x=>x.confirm_stage==='handover_complete')
     const preText=hasPre?'服务前已确认':'服务前确认'
@@ -44,6 +49,7 @@ Page({
       objectName:order.object_name||order.patient_name||order.patientName||'待确认',
       objectPhone:order.object_phone||order.patient_phone||'',
       locationText:order.service_address||order.location||order.hospital_name||order.hospital||'待确认',
+      requirements,userRemark:remarkData.userRemark||'',
       hasPreConfirm:hasPre,hasHandoverConfirm:hasHandover,preConfirmText:preText,
       handoverRequired,handoverText:hasHandover?'交接已确认':'完成交接确认'}
   },

@@ -14,8 +14,27 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 })
     }
-    if (app.isLoggedIn()) this.loadOrders()
+    if (app.isLoggedIn()) {
+      this.loadOrders()
+      this.startOrderPolling()
+    }
     else app.goLogin()
+  },
+
+  onHide() { this.stopOrderPolling() },
+  onUnload() { this.stopOrderPolling() },
+
+  startOrderPolling() {
+    this.stopOrderPolling()
+    this._orderPollingTimer = setInterval(() => {
+      if (app.isLoggedIn()) this.loadOrders()
+      else this.stopOrderPolling()
+    }, 15000)
+  },
+
+  stopOrderPolling() {
+    if (this._orderPollingTimer) clearInterval(this._orderPollingTimer)
+    this._orderPollingTimer = null
   },
 
   onPullDownRefresh() {
@@ -28,7 +47,7 @@ Page({
   },
 
   async loadOrders() {
-    if (app.isLoggedIn() == false) return
+    if (!app.isLoggedIn() || this.data.loading) return
     this.setData({ loading: true })
     try {
       const [waiting, current] = await Promise.all([
@@ -36,23 +55,11 @@ Page({
         app.request({ url: '/escort/orders/current' })
       ])
 
-      // 为每个待接订单获取派单记录ID
-      const waitingWithDispatch = await Promise.all(
-        (waiting || []).map(async (order) => {
-          try {
-            const records = await app.request({
-              url: '/dispatch/list',
-              data: { orderId: order.id }
-            })
-            const pendingRecord = (records || []).find(
-              r => r.response_status === 'pending' && r.dispatch_status === 'pushing'
-            )
-            return { ...order, dispatchRecordId: pendingRecord ? pendingRecord.id : null }
-          } catch (e) {
-            return { ...order, dispatchRecordId: null }
-          }
-        })
-      )
+      const waitingWithDispatch = (waiting || []).map(order => ({
+        ...order,
+        dispatchRecordId: order.dispatch_record_id || order.dispatchRecordId || null,
+        requirements: this.readRequirements(order.remark)
+      }))
 
       this.setData({
         waitingOrders: waitingWithDispatch,
@@ -62,6 +69,26 @@ Page({
       console.error('loadOrders error', e)
     } finally {
       this.setData({ loading: false })
+    }
+  },
+
+  readRequirements(remark) {
+    if (!remark) return []
+    try {
+      const detail = JSON.parse(remark)
+      const values = detail.serviceDetails || {}
+      const labels = {
+        hospitalName: '医院', departmentName: '科室', serviceNeed: '需求', mobility: '行动情况',
+        age: '年龄', careNeed: '照护需求', healthCondition: '身体情况', specialAttention: '注意事项',
+        guardianInfo: '监护人', petType: '宠物', petAge: '宠物年龄', feedingHabit: '喂食与习性'
+      }
+      const requirements = Object.entries(values)
+        .filter(([, value]) => value !== undefined && value !== null && String(value).trim())
+        .map(([key, value]) => `${labels[key] || key}：${value}`)
+      if (detail.userRemark) requirements.push(`补充说明：${detail.userRemark}`)
+      return requirements
+    } catch (e) {
+      return []
     }
   },
 

@@ -5,6 +5,14 @@
   background: #f6f7fb;
 }
 
+.ai-disclaimer {
+  padding: 14rpx 20rpx;
+  color: #8a5a00;
+  background: #fff7e6;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
 /* 聊天区域 */
 .chat-area {
   flex: 1;

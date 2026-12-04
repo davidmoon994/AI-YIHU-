@@ -34,11 +34,12 @@ Page({
     try {
       const data = await app.request({ url: '/escort/profile' })
       const selectedSkills = Array.isArray(data.skills) ? data.skills.map(item => item.service_type) : []
+      const profile = { ...(data.profile || {}), skills: data.skills || [] }
       this.setData({
-        profile: data.profile || {},
-        bio: data.profile?.bio || '',
-        experienceYears: Number(data.profile?.experience_years || 0),
-        serviceArea: data.profile?.service_area || '',
+        profile,
+        bio: profile.bio || '',
+        experienceYears: Number(profile.experience_years || 0),
+        serviceArea: profile.service_area || '',
         selectedSkills
       })
     } catch (e) {

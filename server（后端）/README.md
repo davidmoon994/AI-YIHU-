@@ -55,7 +55,7 @@ npm start      # 生产模式
 | 派单系统 | services/dispatchService.js, routes/dispatch.js | ✅ |
 | 工单端 | services/escortService.js, routes/escort.js | ✅ |
 | WebSocket | routes/wsServer.js, services/wsService.js | ✅ |
-| AI辅助接口 | services/aiService.js, routes/ai.js | ✅（需配置 ANTHROPIC_API_KEY，未配置时降级返回提示文案） |
+| AI辅助接口 | services/aiService.js, routes/ai.js | ✅（OpenAI-compatible API；需配置 AI_API_KEY、AI_MODEL） |
 | 消息中心 | services/messageService.js, routes/message.js | ✅ |
 | 后台管理 | services/adminService.js, routes/admin.js | ✅ |
 | 数据库 | sql/init.sql, sql/seed.sql | ✅ |
@@ -69,6 +69,33 @@ npm start      # 生产模式
 - admin 的“工单管理”使用 `POST /api/v1/admin/escorts/create` 创建待启用账号，并通过启用/禁用、订单派发等 API 管理工单人员；未启用或停用的账号不能登录或继续使用工单人员令牌。
 - admin 支持 `SUPER_ADMIN`、`COMMUNITY_ADMIN` 和 `READ_ONLY` 角色；只读管理员必须绑定社区，`READ_ONLY` 令牌只允许读取该社区数据，社区管理员仍受原有社区范围与只读写入限制。
 - 用户端订单、支付、AI、资料与消息接口仍由本 Server 提供；工单人员的接单、任务、资料和收入接口使用角色鉴权。
+
+### AI API 配置
+
+生产容器从 `deploy/.env.production` 读取环境变量。使用 OpenAI-compatible 服务时，设置：
+
+```env
+AI_API_BASE_URL=https://你的服务商/v1
+AI_API_KEY=服务商提供的密钥
+AI_MODEL=服务商支持的模型名
+```
+
+密钥只放在 VPS 的环境文件中，不要提交到 Git 或发送到聊天。修改后重建 app 容器使配置生效。AI 仅提供就医信息辅助，不作疾病诊断或用药建议。
+
+### 微信支付证书
+
+将商户私钥和微信支付平台证书放在 VPS 的 `server（后端）/cert/` 目录，文件名分别为 `apiclient_key.pem` 和 `wechatpay_platform.pem`；该目录由 Compose 只读挂载到 app 容器。设置 `WX_PRIVATE_KEY_PATH=./cert/apiclient_key.pem`、`WX_PLATFORM_CERT_PATH=./cert/wechatpay_platform.pem`，并补齐 `WX_APPID`、`WX_API_V3_KEY`、`WX_SERIAL_NO`、`WX_NOTIFY_URL` 与商户号。证书不会进入 Docker 镜像或 Git。
+
+### 服务人员闭环数据库迁移
+
+部署新版后需要确保下面两张迁移 SQL 已执行；脚本可重复运行：
+
+```bash
+mysql -u "$MYSQL_USER" -p "$MYSQL_DATABASE" < server（后端）/sql/migration-service-provider-profile.sql
+mysql -u "$MYSQL_USER" -p "$MYSQL_DATABASE" < server（后端）/sql/migration-service-confirmations.sql
+```
+
+它们创建服务人员资料/技能审核和订单服务确认表。`deploy/deploy.sh` 后续部署会自动应用这两项迁移。
 
 融合小程序的导入、角色切换和账号开通步骤见 `miniapp-融合版（用户+工单）/README.md`。
 

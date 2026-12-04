@@ -8,6 +8,8 @@
       <view class="task-info"><text>📍 {{item.locationText}}</text></view>
       <view class="task-info"><text>🕐 {{item.appointment_time || '待定'}}</text></view>
       <view class="task-info"><text>💰 ¥{{item.payable_amount}}</text></view>
+      <view class="task-info task-requirements" wx:for="{{item.requirements}}" wx:for-item="requirement" wx:key="index"><text>📝 {{requirement.label}}：{{requirement.value}}</text></view>
+      <view class="task-info task-requirements" wx:if="{{item.userRemark}}"><text>补充说明：{{item.userRemark}}</text></view>
       <view class="flow-title">{{item.serviceLabel}}服务流程</view>
       <view class="progress-bar"><block wx:for="{{item.flowSteps}}" wx:key="index"><view class="step {{index <= item.activeIndex ? 'done' : ''}}">{{item}}</view><view wx:if="{{index < 3}}" class="step-line {{index < item.activeIndex ? 'done' : ''}}"></view></block></view>
       <view class="confirm-box" wx:if="{{item.order_status === 'arrived' || item.order_status === 'serving'}}">

@@ -31,6 +31,7 @@
         <view class="order-detail-row">
           <text>👤 {{item.service_type === 'pet_care' ? '宠物' : item.service_type === 'child_care' || item.service_type === 'childcare' ? '儿童' : item.service_type === 'elderly_care' ? '老人' : '服务对象'}}：{{item.patient_name || item.service_object_name || '待确认'}} {{item.patient_phone || ''}}</text>
         </view>
+        <view class="order-detail-row" wx:for="{{item.requirements}}" wx:for-item="requirement" wx:key="index"><text>📝 {{requirement}}</text></view>
         <view class="order-actions">
           <button class="btn-reject" bindtap="rejectOrder" data-recordid="{{item.dispatchRecordId}}">拒绝</button>
           <button class="btn-accept" bindtap="acceptOrder" data-id="{{item.id}}" data-recordid="{{item.dispatchRecordId}}">接单</button>
@@ -39,7 +40,7 @@
     </block>
     <view class="empty" wx:else>
       <text>暂无待接订单</text>
-      <text class="empty-sub">保持在线状态，系统会自动推送订单</text>
+      <text class="empty-sub">保持在线，订单列表每15秒自动刷新</text>
     </view>
   </view>
 

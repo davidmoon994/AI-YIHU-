@@ -282,7 +282,7 @@ const EscortsPage = {
         </el-form>
         <span slot="footer"><el-button @click="showCreate=false">取消</el-button><el-button type="primary" :loading="submitting" class="write-action" @click="create">确定</el-button></span>
       </el-dialog>
-      <el-dialog title="工单人员详情" :visible.sync="showDetail" width="500px">
+      <el-dialog title="工单人员详情与服务能力审核" :visible.sync="showDetail" width="680px">
         <el-descriptions :column="1" border v-if="detailData">
           <el-descriptions-item label="ID">{{detailData.id}}</el-descriptions-item>
           <el-descriptions-item label="姓名">{{detailData.name}}</el-descriptions-item>
@@ -292,13 +292,22 @@ const EscortsPage = {
           <el-descriptions-item label="完成单数">{{detailData.completed_orders||0}}</el-descriptions-item>
           <el-descriptions-item label="状态">{{detailData.status}}</el-descriptions-item>
         </el-descriptions>
+        <div style="margin-top:18px;font-weight:600">服务能力申请</div>
+        <el-table :data="skillList" border size="small" v-loading="skillsLoading" style="margin-top:10px">
+          <el-table-column label="服务项目"><template slot-scope="{row}">{{skillLabel(row.service_type)}}</template></el-table-column>
+          <el-table-column label="审核状态" width="110"><template slot-scope="{row}"><el-tag size="small" :type="row.approval_status==='approved'?'success':row.approval_status==='rejected'?'danger':'warning'">{{row.approval_status==='approved'?'已通过':row.approval_status==='rejected'?'已驳回':'待审核'}}</el-tag></template></el-table-column>
+          <el-table-column label="审核操作" width="150"><template slot-scope="{row}"><el-button v-if="row.approval_status!=='approved'" size="mini" type="success" class="write-action" @click="reviewSkill(row,'approved')">通过</el-button><el-button v-if="row.approval_status!=='rejected'" size="mini" type="danger" class="write-action" @click="reviewSkill(row,'rejected')">驳回</el-button></template></el-table-column>
+        </el-table>
+        <div v-if="!skillList.length && !skillsLoading" style="color:#909399;margin-top:10px">工单人员尚未提交服务能力</div>
       </el-dialog>
     </div>`,
-  data() { return { list:[],total:0,page:1,pageSize:20,loading:false,searchPhone:'',showCreate:false,submitting:false,form:{name:'',phone:'',communityId:1,password:'123456'},showDetail:false,detailData:null } },
+  data() { return { list:[],total:0,page:1,pageSize:20,loading:false,searchPhone:'',showCreate:false,submitting:false,form:{name:'',phone:'',communityId:1,password:'123456'},showDetail:false,detailData:null,skillList:[],skillsLoading:false } },
   mounted() { this.loadList() },
   methods: {
     async loadList() { this.loading=true; try{const r=await axios.get(`${API_BASE}/escorts`,{params:{page:this.page,pageSize:this.pageSize}});const d=r.data.data;this.list=d.list||[];this.total=d.total||0}catch(e){this.$message.error('加载失败')}finally{this.loading=false} },
-    async viewDetail(row) { try{const r=await axios.get(`${API_BASE}/escorts/detail`,{params:{escortId:row.id}});this.detailData=r.data.data;this.showDetail=true}catch(e){this.$message.error('失败')} },
+    async viewDetail(row) { this.skillsLoading=true; try{const [detail,skills]=await Promise.all([axios.get(`${API_BASE}/escorts/detail`,{params:{escortId:row.id}}),axios.get(`${API_BASE}/escorts/skills`,{params:{escortId:row.id}})]);this.detailData=detail.data.data;this.skillList=skills.data.data||[];this.showDetail=true}catch(e){this.$message.error(e.response?.data?.message||'工单人员详情加载失败')}finally{this.skillsLoading=false} },
+    skillLabel(type) { return {medical_escort:'就医陪诊',elderly_care:'老人陪护',child_care:'儿童托管',pet_care:'宠物托管'}[type]||type },
+    async reviewSkill(row,approvalStatus) { try{await this.$confirm(approvalStatus==='approved'?'审核通过后，该人员可接收此类订单。确定通过？':'确定驳回该服务能力申请？','服务能力审核',{type:approvalStatus==='approved'?'success':'warning'});await axios.post(`${API_BASE}/escorts/skills/review`,{escortId:this.detailData.id,serviceType:row.service_type,approvalStatus});this.$message.success(approvalStatus==='approved'?'审核已通过':'已驳回');const r=await axios.get(`${API_BASE}/escorts/skills`,{params:{escortId:this.detailData.id}});this.skillList=r.data.data||[]}catch(e){if(e!=='cancel')this.$message.error(e.response?.data?.message||'审核失败')} },
     async approve(row) { try{await this.$confirm('确定启用？','提示',{type:'success'});await axios.post(`${API_BASE}/escorts/approve`,{escortId:row.id});this.$message.success('已启用');this.loadList()}catch(e){if(e!=='cancel')this.$message.error('失败')} },
     async disable(row) { try{await this.$confirm('确定禁用？','警告',{type:'warning'});await axios.post(`${API_BASE}/escorts/disable`,{escortId:row.id});this.$message.success('已禁用');this.loadList()}catch(e){if(e!=='cancel')this.$message.error('失败')} },
     async create() {

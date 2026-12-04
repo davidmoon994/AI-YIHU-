@@ -35,7 +35,7 @@ async function getPayConfig() {
     config[row.config_key] = row.config_value;
   }
   // 回退到环境变量（兼容未迁移场景）
-  config.pay_mode = config.pay_mode || process.env.WX_SP_MCHID ? "partner" : "direct";
+  config.pay_mode = config.pay_mode || (process.env.WX_SP_MCHID ? "partner" : "direct");
   config.sp_mchid = config.sp_mchid || process.env.WX_MCHID || "";
   config.api_v3_key = config.api_v3_key || process.env.WX_API_V3_KEY || "";
   config.serial_no = config.serial_no || process.env.WX_SERIAL_NO || "";
@@ -117,6 +117,20 @@ async function createPayment(userId, orderId, openid) {
   }
 
   const payConfig = await getPayConfig();
+  const requiredConfig = [
+    process.env.WX_APPID,
+    process.env.WX_NOTIFY_URL,
+    process.env.WX_API_V3_KEY,
+    process.env.WX_PLATFORM_CERT_PATH,
+    payConfig.sp_mchid,
+    payConfig.serial_no,
+    payConfig.private_key_path
+  ];
+  if (requiredConfig.some((value) => !value) ||
+      !fs.existsSync(payConfig.private_key_path) ||
+      !fs.existsSync(process.env.WX_PLATFORM_CERT_PATH)) {
+    throw new BizError(503, "微信支付配置不完整，请检查小程序、商户证书、平台证书和回调地址配置");
+  }
   const outTradeNo = `${order.order_no}_${Date.now()}`;
   const amountFen = Math.round(Number(order.payable_amount) * 100);
 

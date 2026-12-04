@@ -96,6 +96,14 @@ else
     info "数据库已有 ${TABLE_COUNT} 张表，跳过初始化"
 fi
 
+# 兼容已运行项目，创建服务人员资料/技能审核和服务流程确认表。
+# 这两个迁移均使用 CREATE TABLE IF NOT EXISTS，可重复执行。
+for MIGRATION in migration-service-provider-profile.sql migration-service-confirmations.sql; do
+    info "应用数据库迁移：${MIGRATION}"
+    docker exec -i yihu-mysql mysql -u"$MYSQL_USER" -p"$MYSQL_PASS" "$MYSQL_DB" \
+        < "$PROJECT_DIR/server（后端）/sql/${MIGRATION}"
+done
+
 # ---------- 5. 配置宿主机 Nginx 反向代理 ----------
 step "5/6 配置宿主机 Nginx"
 NGINX_CONF="/etc/nginx/conf.d/ai-yihu.conf"

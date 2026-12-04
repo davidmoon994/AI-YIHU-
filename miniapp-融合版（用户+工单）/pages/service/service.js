@@ -38,6 +38,8 @@ Page({
     selectedType: 'medical_escort', currentServiceLabel: '就医陪诊', currentSubjectLabel: '服务对象', subjectPlaceholder: '姓名',
     serviceFields: SERVICE_FORMS.medical_escort, serviceExtra: {},
     patients: [], selectedPatient: null, showPatientForm: false,
+    relationships: ['本人', '父亲', '母亲', '配偶', '子女', '其他'],
+    relationshipIndex: 0,
     newPatient: { name: '', phone: '', idCard: '', relationship: '本人', gender: 'male' },
     addresses: [], selectedAddress: null, showAddressForm: false,
     newAddress: { receiverName: '', receiverPhone: '', province: '', city: '', district: '', detailAddress: '' },
@@ -83,9 +85,13 @@ Page({
   selectPatient(e) { this.setData({selectedPatient:this.data.patients[e.currentTarget.dataset.idx]}) },
   openPatientForm(){ this.setData({showPatientForm:true}) },
   onPatientInput(e){ const field=e.currentTarget.dataset.field; const value=e.detail ? e.detail.value : e.currentTarget.dataset.value; this.setData({[`newPatient.${field}`]:value}) },
+  onRelationshipChange(e) {
+    const relationshipIndex = Number(e.detail.value || 0)
+    this.setData({ relationshipIndex, 'newPatient.relationship': this.data.relationships[relationshipIndex] })
+  },
   async savePatient(){
     const {name}=this.data.newPatient; if(!name) return wx.showToast({title:'请输入服务对象姓名',icon:'none'})
-    try { const result=await app.request({url:'/patient/create',method:'POST',data:this.data.newPatient}); const patient={...this.data.newPatient,id:result.id,relation:this.data.newPatient.relationship}; this.setData({showPatientForm:false,selectedPatient:patient,newPatient:{name:'',phone:'',idCard:'',relationship:'本人',gender:'male'}}); this.loadPatients() } catch(e){console.error(e)}
+    try { const result=await app.request({url:'/patient/create',method:'POST',data:this.data.newPatient}); const patient={...this.data.newPatient,id:result.id,relation:this.data.newPatient.relationship}; this.setData({showPatientForm:false,selectedPatient:patient,relationshipIndex:0,newPatient:{name:'',phone:'',idCard:'',relationship:'本人',gender:'male'}}); this.loadPatients() } catch(e){console.error(e)}
   },
   selectAddress(e){ this.setData({selectedAddress:this.data.addresses[e.currentTarget.dataset.idx]}) },
   openAddressForm(){ this.setData({showAddressForm:true}) },

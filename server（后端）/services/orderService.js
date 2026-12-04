@@ -38,8 +38,17 @@ async function getServicePrice(serviceType) {
   }
   const rows = await db.query("SELECT config_value FROM system_configs WHERE config_key = ? LIMIT 1", [configKey]);
   if (rows.length === 0) {
-    // 兜底默认价，避免配置缺失导致下单失败
-    return 199.0;
+    const defaults = {
+      [SERVICE_TYPE.MEDICAL_ESCORT]: 199,
+      [SERVICE_TYPE.ELDERLY_CARE]: 199,
+      [SERVICE_TYPE.CHILD_CARE]: 159,
+      [SERVICE_TYPE.PET_CARE]: 99,
+      [SERVICE_TYPE.ESCORT]: 199,
+      [SERVICE_TYPE.REGISTER]: 99,
+      [SERVICE_TYPE.PICKUP]: 89,
+      [SERVICE_TYPE.PLANNING]: 0
+    };
+    return defaults[serviceType] ?? 199;
   }
   return Number(rows[0].config_value);
 }
